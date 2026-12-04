@@ -1,8 +1,17 @@
 package com.lavizah.shop.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
+import com.lavizah.shop.data.LavizahStorage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -471,6 +480,7 @@ fun AdminDashboardScreen(
     }
 
     if (showProductDialog) {
+        val context = LocalContext.current
         val existing = editingProduct
         var name by remember(existing) { mutableStateOf(existing?.name ?: "") }
         var priceText by remember(existing) { mutableStateOf((existing?.pricePkr ?: 3450).toString()) }
@@ -480,11 +490,43 @@ fun AdminDashboardScreen(
         var desc by remember(existing) { mutableStateOf(existing?.description ?: "") }
         var selectedCat by remember(existing) { mutableStateOf(existing?.category ?: ProductCategory.OUTFITS) }
 
+        val imagePickerLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.GetContent()
+        ) { uri: Uri? ->
+            if (uri != null) {
+                val savedUri = LavizahStorage.copyImageToInternalStorage(context, uri)
+                if (savedUri != null) {
+                    imageUrl = savedUri
+                }
+            }
+        }
+
         AlertDialog(
             onDismissRequest = { showProductDialog = false },
             title = { Text(if (existing == null) "Add New Product" else "Edit Product") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                ) {
+                    if (imageUrl.isNotBlank()) {
+                        AsyncImage(
+                            model = imageUrl,
+                            contentDescription = "Preview",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(110.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { imagePickerLauncher.launch("image/*") },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Pick Product Image from Gallery", color = LavizahRose)
+                    }
+                    OutlinedTextField(value = imageUrl, onValueChange = { imageUrl = it }, label = { Text("Or Paste Image URL") }, singleLine = true)
                     OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Product Name") })
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
@@ -501,7 +543,6 @@ fun AdminDashboardScreen(
                         )
                     }
                     OutlinedTextField(value = stockText, onValueChange = { stockText = it }, label = { Text("Stock Qty") })
-                    OutlinedTextField(value = imageUrl, onValueChange = { imageUrl = it }, label = { Text("Image URL (optional)") })
                     OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description") })
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(ProductCategory.entries) { cat ->
