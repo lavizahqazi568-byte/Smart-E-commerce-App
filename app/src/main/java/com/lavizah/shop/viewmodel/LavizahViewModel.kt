@@ -124,9 +124,14 @@ class LavizahViewModel : ViewModel() {
         appContext = appCtx
         val defaultById = LavizahRepository.getInitialCatalog().associateBy { it.id }
         val savedProducts = LavizahStorage.loadProducts(appCtx)?.map { p ->
-            if (p.imageUrl.isNullOrBlank()) p.copy(imageUrl = defaultById[p.id]?.imageUrl) else p
+            val cleanedUrl = p.imageUrl?.takeUnless { it.contains("images.unsplash.com", ignoreCase = true) }
+            if (cleanedUrl.isNullOrBlank()) p.copy(imageUrl = defaultById[p.id]?.imageUrl)
+            else p.copy(imageUrl = cleanedUrl)
         }
         val catalog = savedProducts ?: _uiState.value.products
+        if (savedProducts != null) {
+            LavizahStorage.saveProducts(appCtx, catalog)
+        }
         val savedOrders = LavizahStorage.loadOrders(appCtx, catalog) ?: _uiState.value.orders
         val savedWishlist = LavizahStorage.loadWishlist(appCtx) ?: _uiState.value.wishlistIds
 
