@@ -138,6 +138,14 @@ fun OrdersScreen(
                                 color = LavizahRose
                             )
                         }
+                        if (order.trackingNumber.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Tracking: ${order.trackingNumber} (${order.courierName})",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = LavizahPlum
+                            )
+                        }
 
                         Spacer(modifier = Modifier.height(14.dp))
                         OrderTrackingTimeline(currentStatus = order.status)

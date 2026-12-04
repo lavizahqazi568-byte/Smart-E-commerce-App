@@ -1,10 +1,10 @@
 package com.lavizah.shop.model
 
 enum class ProductCategory(val displayName: String, val subtitle: String) {
+    OUTFITS("Outfits & Clothing", "Co-ords, maxi skirts, shirts & dresses"),
     JEWELLERY("Jewellery", "Bracelets, rings, earrings & pendants"),
     COSMETICS("Cosmetics", "Lip glosses, pocket blushes & glow"),
     GIFTS("Gifts", "Curated boxes, hampers & bouquets"),
-    OUTFITS("Outfits", "Chic skirts, shirts & royal sets"),
     HAIR_ACCESSORIES("Hair Accessories", "Korean clips, claws & ribbons")
 }
 
@@ -41,6 +41,7 @@ data class Product(
     val category: ProductCategory,
     val pricePkr: Int,
     val originalPricePkr: Int? = null,
+    val costPricePkr: Int = (pricePkr * 0.55).toInt(),
     val description: String,
     val variants: List<String>,
     val stockCount: Int,
@@ -50,7 +51,8 @@ data class Product(
     val isNewArrival: Boolean = false,
     val isPopular: Boolean = false,
     val tags: List<String> = emptyList(),
-    val accentHex: Long = 0xFFDA004D
+    val imageUrl: String? = null,
+    val accentHex: Long = 0xFF7B3FA0
 ) {
     val stockStatus: StockStatus
         get() = when {
@@ -58,6 +60,12 @@ data class Product(
             stockCount <= 5 -> StockStatus.LOW_STOCK
             else -> StockStatus.IN_STOCK
         }
+
+    val profitPerUnitPkr: Int
+        get() = (pricePkr - costPricePkr).coerceAtLeast(0)
+
+    val marginPercent: Int
+        get() = if (pricePkr > 0) ((profitPerUnitPkr * 100) / pricePkr) else 0
 }
 
 data class CartItem(
@@ -82,7 +90,9 @@ data class Order(
     val paymentMethod: PaymentMethod,
     val status: OrderStatus,
     val createdAtLabel: String,
-    val shopifyOrderRef: String
+    val shopifyOrderRef: String,
+    val trackingNumber: String = "",
+    val courierName: String = "TCS Express"
 )
 
 data class UserProfile(
@@ -116,9 +126,18 @@ data class SalesPoint(
     val orderCount: Int
 )
 
+data class ProductBenefitInsight(
+    val product: Product,
+    val unitsSold: Int,
+    val totalRevenuePkr: Int,
+    val totalProfitPkr: Int,
+    val benefitScore: Int,
+    val recommendation: String
+)
+
 data class ShopifySyncInfo(
     val storeDomain: String = "lavizah.com",
     val isConnected: Boolean = true,
     val lastSyncedLabel: String = "Synced 2 mins ago",
-    val syncedProductsCount: Int = 18
+    val syncedProductsCount: Int = 20
 )

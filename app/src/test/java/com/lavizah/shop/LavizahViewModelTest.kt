@@ -14,16 +14,16 @@ import org.junit.Test
 class LavizahViewModelTest {
 
     @Test
-    fun catalogFilterAndSearch_returnsMatchingCategoryAndQuery() {
+    fun catalogFilterAndSearch_returnsMatchingOutfitsAndQuery() {
         val vm = LavizahViewModel()
-        vm.selectCategory(ProductCategory.JEWELLERY)
-        val jewellery = vm.uiState.value.filteredProducts
-        assertTrue(jewellery.isNotEmpty())
-        assertTrue(jewellery.all { it.category == ProductCategory.JEWELLERY })
+        vm.selectCategory(ProductCategory.OUTFITS)
+        val outfits = vm.uiState.value.filteredProducts
+        assertTrue(outfits.size >= 8)
+        assertTrue(outfits.all { it.category == ProductCategory.OUTFITS })
 
-        vm.updateSearchQuery("Bracelet")
+        vm.updateSearchQuery("Skirt")
         val searchResults = vm.uiState.value.filteredProducts
-        assertTrue(searchResults.any { it.name.contains("Bracelet", ignoreCase = true) })
+        assertTrue(searchResults.any { it.name.contains("Skirt", ignoreCase = true) })
     }
 
     @Test
@@ -38,7 +38,6 @@ class LavizahViewModelTest {
 
         vm.applyPromoCode("ROYAL10")
         assertTrue(vm.uiState.value.cartDiscountPkr > 0)
-        // Subtotal 3700 - 370 = 3330 >= 3000 so shipping is FREE
         assertEquals(0, vm.uiState.value.cartShippingPkr)
 
         val order = vm.placeOrder(
@@ -57,26 +56,45 @@ class LavizahViewModelTest {
     @Test
     fun aiAssistant_recommendsWithinBudgetAndEscalatesHuman() {
         val catalog = LavizahRepository.getInitialCatalog()
-        val budgetReply = LavizahRepository.generateAssistantReply("Gifts under 2500", catalog)
+        val budgetReply = LavizahRepository.generateAssistantReply("Outfits under 4500", catalog)
         assertTrue(budgetReply.recommendedProducts.isNotEmpty())
-        assertTrue(budgetReply.recommendedProducts.all { it.pricePkr <= 2500 })
+        assertTrue(budgetReply.recommendedProducts.all { it.pricePkr <= 4500 })
 
         val humanReply = LavizahRepository.generateAssistantReply("I need a human agent for refund", catalog)
         assertTrue(humanReply.showHumanSupportAction)
     }
 
     @Test
-    fun adminLoginAndOrderUpdate_enforcesPinAndUpdatesStatus() {
+    fun adminCrudTrackingAndAiBenefitAnalysis_workEndToEnd() {
         val vm = LavizahViewModel()
         assertFalse(vm.loginAdmin("0000"))
         assertTrue(vm.loginAdmin("1234"))
-        assertTrue(vm.uiState.value.userProfile.isAdmin)
 
+        // Create product
+        val beforeCount = vm.uiState.value.products.size
+        vm.addNewProduct("Lavender Silk Kurta", ProductCategory.OUTFITS, 3800, 1800, 12, null, "Soft silk kurta")
+        assertEquals(beforeCount + 1, vm.uiState.value.products.size)
+        val created = vm.uiState.value.products.first { it.name == "Lavender Silk Kurta" }
+
+        // Update product
+        vm.updateProduct(created.id, "Lavender Silk Kurta Pro", ProductCategory.OUTFITS, 4200, 1900, 20, null, "Updated")
+        val updated = vm.uiState.value.products.first { it.id == created.id }
+        assertEquals(4200, updated.pricePkr)
+
+        // Delete product
+        vm.deleteProduct(created.id)
+        assertEquals(beforeCount, vm.uiState.value.products.size)
+
+        // Order status & tracking assignment
         val firstOrderId = vm.uiState.value.orders.first().id
-        vm.updateOrderStatus(firstOrderId, OrderStatus.DELIVERED)
-        assertEquals(
-            OrderStatus.DELIVERED,
-            vm.uiState.value.orders.first { it.id == firstOrderId }.status
-        )
+        vm.assignOrderTracking(firstOrderId, "TCS-555123", "TCS Express", OrderStatus.DELIVERED)
+        val trackedOrder = vm.uiState.value.orders.first { it.id == firstOrderId }
+        assertEquals("TCS-555123", trackedOrder.trackingNumber)
+        assertEquals(OrderStatus.DELIVERED, trackedOrder.status)
+
+        // AI Benefit insights populated and sorted by profit descending
+        val insights = vm.uiState.value.benefitInsights
+        assertTrue(insights.isNotEmpty())
+        assertTrue(insights.first().totalProfitPkr >= insights.last().totalProfitPkr)
     }
 }

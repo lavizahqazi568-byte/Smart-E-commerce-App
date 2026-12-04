@@ -226,9 +226,11 @@ fun LavizahApp(viewModel: LavizahViewModel = viewModel()) {
                         onBack = { overlay = null },
                         onLogoutAdmin = viewModel::logoutAdmin,
                         onSelectPeriod = viewModel::selectAnalyticsPeriod,
-                        onUpdateOrderStatus = viewModel::updateOrderStatus,
+                        onAssignTracking = viewModel::assignOrderTracking,
                         onRestockProduct = { id -> viewModel.restockProduct(id) },
                         onAddNewProduct = viewModel::addNewProduct,
+                        onUpdateProduct = viewModel::updateProduct,
+                        onDeleteProduct = viewModel::deleteProduct,
                         onSyncShopify = viewModel::syncShopifyNow
                     )
                 }

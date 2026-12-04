@@ -1,6 +1,7 @@
 package com.lavizah.shop.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.lavizah.shop.data.LavizahRepository
 import com.lavizah.shop.model.AnalyticsPeriod
 import com.lavizah.shop.model.CartItem
@@ -9,15 +10,18 @@ import com.lavizah.shop.model.Order
 import com.lavizah.shop.model.OrderStatus
 import com.lavizah.shop.model.PaymentMethod
 import com.lavizah.shop.model.Product
+import com.lavizah.shop.model.ProductBenefitInsight
 import com.lavizah.shop.model.ProductCategory
 import com.lavizah.shop.model.SalesPoint
 import com.lavizah.shop.model.ShopifySyncInfo
 import com.lavizah.shop.model.SortOption
 import com.lavizah.shop.model.UserProfile
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 data class LavizahUiState(
@@ -26,7 +30,7 @@ data class LavizahUiState(
     val searchQuery: String = "",
     val sortOption: SortOption = SortOption.POPULAR,
     val inStockOnly: Boolean = false,
-    val wishlistIds: Set<String> = setOf("jwl-01", "gft-01"),
+    val wishlistIds: Set<String> = setOf("out-01", "jwl-01"),
     val cartItems: List<CartItem> = emptyList(),
     val promoCode: String = "",
     val appliedDiscountRate: Double = 0.0,
@@ -35,6 +39,7 @@ data class LavizahUiState(
     val chatMessages: List<ChatMessage> = emptyList(),
     val selectedAnalyticsPeriod: AnalyticsPeriod = AnalyticsPeriod.DAILY,
     val salesPoints: List<SalesPoint> = emptyList(),
+    val benefitInsights: List<ProductBenefitInsight> = emptyList(),
     val shopifySyncInfo: ShopifySyncInfo = ShopifySyncInfo(),
     val snackbarMessage: String? = null
 ) {
@@ -95,7 +100,7 @@ class LavizahViewModel : ViewModel() {
         val initialChat = listOf(
             ChatMessage(
                 id = "welcome-1",
-                text = "Salam & Welcome to Lavizah — Where Cute Meets Royal! Ask me for gift ideas, outfits, jewellery under a budget, or delivery & return info.",
+                text = "Salam & Welcome to Lavizah — Where Cute Meets Royal! Ask me for outfits, skirts, co-ords, gifts under a budget, or delivery & return info.",
                 isFromUser = false,
                 recommendedProducts = catalog.filter { it.isFeatured }.take(2)
             )
@@ -105,6 +110,7 @@ class LavizahViewModel : ViewModel() {
             orders = orders,
             chatMessages = initialChat,
             salesPoints = LavizahRepository.getSalesAnalytics(AnalyticsPeriod.DAILY, orders),
+            benefitInsights = LavizahRepository.analyzeProductBenefits(catalog, orders),
             shopifySyncInfo = ShopifySyncInfo(syncedProductsCount = catalog.size)
         )
     }
@@ -253,6 +259,7 @@ class LavizahViewModel : ViewModel() {
                 promoCode = "",
                 appliedDiscountRate = 0.0,
                 salesPoints = LavizahRepository.getSalesAnalytics(it.selectedAnalyticsPeriod, updatedOrders),
+                benefitInsights = LavizahRepository.analyzeProductBenefits(updatedProducts, updatedOrders),
                 snackbarMessage = "Order ${newOrder.id} placed successfully!"
             )
         }
@@ -355,6 +362,29 @@ class LavizahViewModel : ViewModel() {
         }
     }
 
+    fun assignOrderTracking(
+        orderId: String,
+        trackingNumber: String,
+        courierName: String,
+        newStatus: OrderStatus
+    ) {
+        _uiState.update { state ->
+            val updatedOrders = state.orders.map {
+                if (it.id == orderId) {
+                    it.copy(
+                        trackingNumber = trackingNumber.trim(),
+                        courierName = courierName.trim().ifBlank { it.courierName },
+                        status = newStatus
+                    )
+                } else it
+            }
+            state.copy(
+                orders = updatedOrders,
+                snackbarMessage = "Updated $orderId tracking & status"
+            )
+        }
+    }
+
     fun restockProduct(productId: String, addUnits: Int = 10) {
         _uiState.update { state ->
             val updated = state.products.map {
@@ -362,6 +392,7 @@ class LavizahViewModel : ViewModel() {
             }
             state.copy(
                 products = updated,
+                benefitInsights = LavizahRepository.analyzeProductBenefits(updated, state.orders),
                 snackbarMessage = "Restocked +$addUnits units"
             )
         }
@@ -371,7 +402,9 @@ class LavizahViewModel : ViewModel() {
         name: String,
         category: ProductCategory,
         pricePkr: Int,
+        costPricePkr: Int,
         stockCount: Int,
+        imageUrl: String?,
         description: String
     ) {
         val newProduct = Product(
@@ -379,37 +412,103 @@ class LavizahViewModel : ViewModel() {
             name = name.trim(),
             category = category,
             pricePkr = pricePkr,
+            costPricePkr = costPricePkr.coerceIn(0, pricePkr),
             description = description.ifBlank { "Curated Lavizah ${category.displayName.lowercase()} piece." },
-            variants = listOf("Standard"),
+            variants = if (category == ProductCategory.OUTFITS) listOf("S", "M", "L") else listOf("Standard"),
             stockCount = stockCount,
             rating = 5.0,
             reviewCount = 1,
             isNewArrival = true,
-            tags = listOf(category.displayName.lowercase(), "new")
+            tags = listOf(category.displayName.lowercase(), "new"),
+            imageUrl = imageUrl?.trim()?.takeIf { it.isNotBlank() }
         )
         _uiState.update { state ->
             val updated = listOf(newProduct) + state.products
             state.copy(
                 products = updated,
+                benefitInsights = LavizahRepository.analyzeProductBenefits(updated, state.orders),
                 shopifySyncInfo = state.shopifySyncInfo.copy(
                     syncedProductsCount = updated.size,
                     lastSyncedLabel = "Synced just now"
                 ),
-                snackbarMessage = "Published ${newProduct.name} to catalog"
+                snackbarMessage = "Published ${newProduct.name}"
+            )
+        }
+    }
+
+    fun updateProduct(
+        productId: String,
+        name: String,
+        category: ProductCategory,
+        pricePkr: Int,
+        costPricePkr: Int,
+        stockCount: Int,
+        imageUrl: String?,
+        description: String
+    ) {
+        _uiState.update { state ->
+            val updated = state.products.map { p ->
+                if (p.id == productId) {
+                    p.copy(
+                        name = name.trim(),
+                        category = category,
+                        pricePkr = pricePkr,
+                        costPricePkr = costPricePkr.coerceIn(0, pricePkr),
+                        stockCount = stockCount,
+                        imageUrl = imageUrl?.trim()?.takeIf { it.isNotBlank() },
+                        description = description.ifBlank { p.description }
+                    )
+                } else p
+            }
+            state.copy(
+                products = updated,
+                benefitInsights = LavizahRepository.analyzeProductBenefits(updated, state.orders),
+                snackbarMessage = "Updated ${name.trim()}"
+            )
+        }
+    }
+
+    fun deleteProduct(productId: String) {
+        _uiState.update { state ->
+            val updated = state.products.filterNot { it.id == productId }
+            state.copy(
+                products = updated,
+                wishlistIds = state.wishlistIds - productId,
+                cartItems = state.cartItems.filterNot { it.product.id == productId },
+                benefitInsights = LavizahRepository.analyzeProductBenefits(updated, state.orders),
+                shopifySyncInfo = state.shopifySyncInfo.copy(syncedProductsCount = updated.size),
+                snackbarMessage = "Product deleted"
             )
         }
     }
 
     fun syncShopifyNow() {
-        _uiState.update { state ->
-            state.copy(
-                shopifySyncInfo = state.shopifySyncInfo.copy(
-                    isConnected = true,
-                    lastSyncedLabel = "Synced just now",
-                    syncedProductsCount = state.products.size
-                ),
-                snackbarMessage = "Shopify store (lavizah.com) synchronized"
-            )
+        viewModelScope.launch(Dispatchers.IO) {
+            val live = LavizahRepository.fetchLiveShopifyProducts()
+            _uiState.update { state ->
+                if (live != null) {
+                    val merged = (live + state.products).distinctBy { it.name.lowercase() }
+                    state.copy(
+                        products = merged,
+                        benefitInsights = LavizahRepository.analyzeProductBenefits(merged, state.orders),
+                        shopifySyncInfo = state.shopifySyncInfo.copy(
+                            isConnected = true,
+                            lastSyncedLabel = "Live synced (${live.size} from lavizah.com)",
+                            syncedProductsCount = merged.size
+                        ),
+                        snackbarMessage = "Fetched ${live.size} live products from lavizah.com"
+                    )
+                } else {
+                    state.copy(
+                        shopifySyncInfo = state.shopifySyncInfo.copy(
+                            isConnected = true,
+                            lastSyncedLabel = "Synced just now (cached)",
+                            syncedProductsCount = state.products.size
+                        ),
+                        snackbarMessage = "Store synchronized (cached catalog)"
+                    )
+                }
+            }
         }
     }
 
