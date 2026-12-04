@@ -40,7 +40,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import coil.compose.SubcomposeAsyncImage
+import coil.request.ImageRequest
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -84,10 +88,10 @@ fun ProductArtwork(
 ) {
     val accent = Color(product.accentHex)
     val bgBrush = when (product.category) {
+        ProductCategory.OUTFITS -> Brush.linearGradient(listOf(LavizahPlumSoft, LavizahSage))
         ProductCategory.JEWELLERY -> Brush.linearGradient(listOf(LavizahSage, LavizahPlumSoft))
         ProductCategory.COSMETICS -> Brush.linearGradient(listOf(LavizahRoseSoft, LavizahWhite))
         ProductCategory.GIFTS -> Brush.linearGradient(listOf(LavizahRoseSoft, LavizahSage))
-        ProductCategory.OUTFITS -> Brush.linearGradient(listOf(LavizahPlumSoft, LavizahSage))
         ProductCategory.HAIR_ACCESSORIES -> Brush.linearGradient(listOf(LavizahSage, LavizahRoseSoft))
     }
 
@@ -96,19 +100,24 @@ fun ProductArtwork(
             .background(bgBrush),
         contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(iconSize * 1.65f)
-                .clip(CircleShape)
-                .background(LavizahWhite.copy(alpha = 0.72f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = product.category.icon(),
-                contentDescription = product.category.displayName,
-                tint = accent,
-                modifier = Modifier.size(iconSize)
+        if (!product.imageUrl.isNullOrBlank()) {
+            SubcomposeAsyncImage(
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(product.imageUrl)
+                    .crossfade(true)
+                    .build(),
+                contentDescription = product.name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+                loading = {
+                    ArtworkFallbackIcon(product = product, accent = accent, iconSize = iconSize)
+                },
+                error = {
+                    ArtworkFallbackIcon(product = product, accent = accent, iconSize = iconSize)
+                }
             )
+        } else {
+            ArtworkFallbackIcon(product = product, accent = accent, iconSize = iconSize)
         }
 
         if (product.isNewArrival) {
@@ -301,5 +310,27 @@ fun BrandAnnouncementBar() {
                 style = MaterialTheme.typography.labelSmall
             )
         }
+    }
+}
+
+@Composable
+private fun ArtworkFallbackIcon(
+    product: Product,
+    accent: Color,
+    iconSize: Dp
+) {
+    Box(
+        modifier = Modifier
+            .size(iconSize * 1.65f)
+            .clip(CircleShape)
+            .background(LavizahWhite.copy(alpha = 0.78f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = product.category.icon(),
+            contentDescription = product.category.displayName,
+            tint = accent,
+            modifier = Modifier.size(iconSize)
+        )
     }
 }
