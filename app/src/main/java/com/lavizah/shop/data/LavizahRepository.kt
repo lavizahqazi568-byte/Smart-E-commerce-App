@@ -40,6 +40,7 @@ object LavizahRepository {
             isNewArrival = true,
             isPopular = true,
             tags = listOf("lilac", "peplum", "skirt", "outfit", "clothing", "royal"),
+            imageUrl = "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=80",
             accentHex = 0xFF7B3FA0
         ),
         Product(
@@ -57,6 +58,7 @@ object LavizahRepository {
             isFeatured = true,
             isPopular = true,
             tags = listOf("blazer", "skirt", "coord", "outfit", "clothing", "formal"),
+            imageUrl = "https://images.unsplash.com/photo-1539008835657-9e8e9680c956?auto=format&fit=crop&w=600&q=80",
             accentHex = 0xFF6A3E75
         ),
         Product(
@@ -74,6 +76,7 @@ object LavizahRepository {
             isFeatured = true,
             isNewArrival = true,
             tags = listOf("tiered", "skirt", "bow", "top", "coord", "clothing"),
+            imageUrl = "https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=600&q=80",
             accentHex = 0xFFB57EDC
         ),
         Product(
@@ -91,6 +94,7 @@ object LavizahRepository {
             isFeatured = true,
             isPopular = true,
             tags = listOf("skirt", "maxi", "satin", "outfit", "clothing", "modest"),
+            imageUrl = "https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa?auto=format&fit=crop&w=600&q=80",
             accentHex = 0xFF7B3FA0
         ),
         Product(
@@ -106,6 +110,7 @@ object LavizahRepository {
             reviewCount = 49,
             isNewArrival = true,
             tags = listOf("maxi", "dress", "modest", "two-piece", "clothing"),
+            imageUrl = "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=600&q=80",
             accentHex = 0xFF6A3E75
         ),
         Product(
@@ -123,6 +128,7 @@ object LavizahRepository {
             isFeatured = true,
             isPopular = true,
             tags = listOf("maxi", "dress", "sequin", "party", "clothing", "evening"),
+            imageUrl = "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=600&q=80",
             accentHex = 0xFF5A287A
         ),
         Product(
@@ -138,6 +144,7 @@ object LavizahRepository {
             reviewCount = 43,
             isNewArrival = true,
             tags = listOf("dress", "maxi", "bow", "lavender", "clothing"),
+            imageUrl = "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=600&q=80",
             accentHex = 0xFFB57EDC
         ),
         Product(
@@ -153,6 +160,7 @@ object LavizahRepository {
             reviewCount = 58,
             isPopular = true,
             tags = listOf("shirt", "top", "button-down", "outfit", "clothing"),
+            imageUrl = "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=600&q=80",
             accentHex = 0xFF7B3FA0
         ),
         Product(
@@ -202,6 +210,7 @@ object LavizahRepository {
             isFeatured = true,
             isPopular = true,
             tags = listOf("anti-tarnish", "bracelet", "royal", "gift"),
+            imageUrl = "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=600&q=80",
             accentHex = 0xFF7B3FA0
         ),
         Product(
@@ -250,6 +259,7 @@ object LavizahRepository {
             reviewCount = 124,
             isPopular = true,
             tags = listOf("lip gloss", "makeup", "cute", "trending"),
+            imageUrl = "https://images.unsplash.com/photo-1586495777744-4413f21062fa?auto=format&fit=crop&w=600&q=80",
             accentHex = 0xFF7B3FA0
         ),
         Product(
@@ -283,6 +293,7 @@ object LavizahRepository {
             isFeatured = true,
             isPopular = true,
             tags = listOf("gift", "hamper", "birthday", "best friend", "box"),
+            imageUrl = "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=600&q=80",
             accentHex = 0xFF7B3FA0
         ),
         Product(
@@ -315,6 +326,7 @@ object LavizahRepository {
             reviewCount = 112,
             isPopular = true,
             tags = listOf("hair clip", "claw", "korean", "cute", "accessory"),
+            imageUrl = "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=600&q=80",
             accentHex = 0xFFB57EDC
         ),
         Product(

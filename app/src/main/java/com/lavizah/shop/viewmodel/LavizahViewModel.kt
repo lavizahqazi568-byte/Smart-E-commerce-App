@@ -1,8 +1,10 @@
 package com.lavizah.shop.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lavizah.shop.data.LavizahRepository
+import com.lavizah.shop.data.LavizahStorage
 import com.lavizah.shop.model.AnalyticsPeriod
 import com.lavizah.shop.model.CartItem
 import com.lavizah.shop.model.ChatMessage
@@ -93,6 +95,7 @@ class LavizahViewModel : ViewModel() {
 
     private val _uiState = MutableStateFlow(LavizahUiState())
     val uiState: StateFlow<LavizahUiState> = _uiState.asStateFlow()
+    private var appContext: Context? = null
 
     init {
         val catalog = LavizahRepository.getInitialCatalog()
@@ -113,6 +116,38 @@ class LavizahViewModel : ViewModel() {
             benefitInsights = LavizahRepository.analyzeProductBenefits(catalog, orders),
             shopifySyncInfo = ShopifySyncInfo(syncedProductsCount = catalog.size)
         )
+    }
+
+    fun initStorage(context: Context) {
+        if (appContext != null) return
+        val appCtx = context.applicationContext
+        appContext = appCtx
+        val defaultById = LavizahRepository.getInitialCatalog().associateBy { it.id }
+        val savedProducts = LavizahStorage.loadProducts(appCtx)?.map { p ->
+            if (p.imageUrl.isNullOrBlank()) p.copy(imageUrl = defaultById[p.id]?.imageUrl) else p
+        }
+        val catalog = savedProducts ?: _uiState.value.products
+        val savedOrders = LavizahStorage.loadOrders(appCtx, catalog) ?: _uiState.value.orders
+        val savedWishlist = LavizahStorage.loadWishlist(appCtx) ?: _uiState.value.wishlistIds
+
+        _uiState.update { state ->
+            state.copy(
+                products = catalog,
+                orders = savedOrders,
+                wishlistIds = savedWishlist,
+                salesPoints = LavizahRepository.getSalesAnalytics(state.selectedAnalyticsPeriod, savedOrders),
+                benefitInsights = LavizahRepository.analyzeProductBenefits(catalog, savedOrders),
+                shopifySyncInfo = state.shopifySyncInfo.copy(syncedProductsCount = catalog.size)
+            )
+        }
+    }
+
+    private fun persistState() {
+        val ctx = appContext ?: return
+        val s = _uiState.value
+        LavizahStorage.saveProducts(ctx, s.products)
+        LavizahStorage.saveOrders(ctx, s.orders)
+        LavizahStorage.saveWishlist(ctx, s.wishlistIds)
     }
 
     fun selectCategory(category: ProductCategory?) {
@@ -141,6 +176,7 @@ class LavizahViewModel : ViewModel() {
             val msg = if (productId in updated) "Saved to Wishlist" else "Removed from Wishlist"
             state.copy(wishlistIds = updated, snackbarMessage = msg)
         }
+        persistState()
     }
 
     fun addToCart(product: Product, variant: String, quantity: Int = 1) {
@@ -263,6 +299,7 @@ class LavizahViewModel : ViewModel() {
                 snackbarMessage = "Order ${newOrder.id} placed successfully!"
             )
         }
+        persistState()
         return newOrder
     }
 
@@ -360,6 +397,7 @@ class LavizahViewModel : ViewModel() {
                 snackbarMessage = "Order $orderId marked ${newStatus.label}"
             )
         }
+        persistState()
     }
 
     fun assignOrderTracking(
@@ -383,6 +421,7 @@ class LavizahViewModel : ViewModel() {
                 snackbarMessage = "Updated $orderId tracking & status"
             )
         }
+        persistState()
     }
 
     fun restockProduct(productId: String, addUnits: Int = 10) {
@@ -396,6 +435,7 @@ class LavizahViewModel : ViewModel() {
                 snackbarMessage = "Restocked +$addUnits units"
             )
         }
+        persistState()
     }
 
     fun addNewProduct(
@@ -434,6 +474,7 @@ class LavizahViewModel : ViewModel() {
                 snackbarMessage = "Published ${newProduct.name}"
             )
         }
+        persistState()
     }
 
     fun updateProduct(
@@ -466,6 +507,7 @@ class LavizahViewModel : ViewModel() {
                 snackbarMessage = "Updated ${name.trim()}"
             )
         }
+        persistState()
     }
 
     fun deleteProduct(productId: String) {
@@ -480,6 +522,7 @@ class LavizahViewModel : ViewModel() {
                 snackbarMessage = "Product deleted"
             )
         }
+        persistState()
     }
 
     fun syncShopifyNow() {
@@ -509,6 +552,7 @@ class LavizahViewModel : ViewModel() {
                     )
                 }
             }
+            persistState()
         }
     }
 
