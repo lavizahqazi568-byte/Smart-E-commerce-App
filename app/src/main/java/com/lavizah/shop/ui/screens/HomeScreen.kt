@@ -64,13 +64,26 @@ fun HomeScreen(
     onProductClick: (Product) -> Unit,
     onToggleWishlist: (String) -> Unit
 ) {
-    val featured = uiState.products.filter { it.isFeatured }
-    val newArrivals = uiState.products.filter { it.isNewArrival }
-    val personalized = LavizahRepository.getPersonalizedSuggestions(
+    val featured = uiState.products.filter { it.isFeatured }.take(5)
+    val featuredIds = featured.map { it.id }.toSet()
+
+    val personalizedPool = LavizahRepository.getPersonalizedSuggestions(
         catalog = uiState.products,
         wishlistIds = uiState.wishlistIds,
-        cartProductIds = uiState.cartItems.map { it.product.id }.toSet()
+        cartProductIds = uiState.cartItems.map { it.product.id }.toSet(),
+        limit = uiState.products.size
     )
+    val personalized = personalizedPool
+        .filter { it.id !in featuredIds }
+        .ifEmpty { personalizedPool }
+        .take(5)
+    val usedIds = featuredIds + personalized.map { it.id }.toSet()
+
+    val newArrivals = uiState.products
+        .filter { it.id !in usedIds }
+        .sortedByDescending { if (it.isNewArrival) 1 else 0 }
+        .take(5)
+        .ifEmpty { uiState.products.filter { it.isNewArrival } }
 
     LazyColumn(
         modifier = Modifier
