@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lavizah.shop.data.LavizahRepository
 import com.lavizah.shop.data.LavizahStorage
+import com.lavizah.shop.data.OpenAiService
 import com.lavizah.shop.model.AnalyticsPeriod
 import com.lavizah.shop.model.CartItem
 import com.lavizah.shop.model.ChatMessage
@@ -43,6 +44,10 @@ data class LavizahUiState(
     val salesPoints: List<SalesPoint> = emptyList(),
     val benefitInsights: List<ProductBenefitInsight> = emptyList(),
     val shopifySyncInfo: ShopifySyncInfo = ShopifySyncInfo(),
+    val isAiThinking: Boolean = false,
+    val aiExecutiveSummary: String? = null,
+    val isGeneratingExecutiveSummary: Boolean = false,
+    val hasOpenAiKey: Boolean = false,
     val snackbarMessage: String? = null
 ) {
     val filteredProducts: List<Product>
@@ -134,6 +139,8 @@ class LavizahViewModel : ViewModel() {
         }
         val savedOrders = LavizahStorage.loadOrders(appCtx, catalog) ?: _uiState.value.orders
         val savedWishlist = LavizahStorage.loadWishlist(appCtx) ?: _uiState.value.wishlistIds
+        val runtimeKey = LavizahStorage.loadOpenAiKey(appCtx)
+        val hasKey = OpenAiService.resolveApiKey(runtimeKey) != null
 
         _uiState.update { state ->
             state.copy(
@@ -142,7 +149,8 @@ class LavizahViewModel : ViewModel() {
                 wishlistIds = savedWishlist,
                 salesPoints = LavizahRepository.getSalesAnalytics(state.selectedAnalyticsPeriod, savedOrders),
                 benefitInsights = LavizahRepository.analyzeProductBenefits(catalog, savedOrders),
-                shopifySyncInfo = state.shopifySyncInfo.copy(syncedProductsCount = catalog.size)
+                shopifySyncInfo = state.shopifySyncInfo.copy(syncedProductsCount = catalog.size),
+                hasOpenAiKey = hasKey
             )
         }
     }
@@ -316,8 +324,77 @@ class LavizahViewModel : ViewModel() {
             text = trimmed,
             isFromUser = true
         )
-        val reply = LavizahRepository.generateAssistantReply(trimmed, _uiState.value.products)
-        _uiState.update { it.copy(chatMessages = it.chatMessages + userMsg + reply) }
+        val catalogSnapshot = _uiState.value.products
+        val runtimeKey = appContext?.let { LavizahStorage.loadOpenAiKey(it) }
+        val apiKey = OpenAiService.resolveApiKey(runtimeKey)
+
+        if (apiKey == null) {
+            val reply = LavizahRepository.generateAssistantReply(trimmed, catalogSnapshot)
+            _uiState.update { it.copy(chatMessages = it.chatMessages + userMsg + reply) }
+            return
+        }
+
+        _uiState.update {
+            it.copy(
+                chatMessages = it.chatMessages + userMsg,
+                isAiThinking = true
+            )
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            val openAiResult = OpenAiService.askShoppingAssistant(apiKey, trimmed, catalogSnapshot)
+            val reply = if (openAiResult != null) {
+                ChatMessage(
+                    id = UUID.randomUUID().toString(),
+                    text = openAiResult.first,
+                    isFromUser = false,
+                    recommendedProducts = openAiResult.second
+                )
+            } else {
+                LavizahRepository.generateAssistantReply(trimmed, catalogSnapshot)
+            }
+            _uiState.update {
+                it.copy(
+                    chatMessages = it.chatMessages + reply,
+                    isAiThinking = false
+                )
+            }
+        }
+    }
+
+    fun generateAiExecutiveSummary() {
+        val stateSnapshot = _uiState.value
+        val runtimeKey = appContext?.let { LavizahStorage.loadOpenAiKey(it) }
+        val apiKey = OpenAiService.resolveApiKey(runtimeKey)
+        if (apiKey == null) {
+            _uiState.update { it.copy(snackbarMessage = "OpenAI API key not configured") }
+            return
+        }
+        _uiState.update { it.copy(isGeneratingExecutiveSummary = true) }
+        viewModelScope.launch(Dispatchers.IO) {
+            val summary = OpenAiService.askAdminProfitAnalysis(
+                apiKey = apiKey,
+                insights = stateSnapshot.benefitInsights,
+                orders = stateSnapshot.orders
+            )
+            _uiState.update {
+                it.copy(
+                    aiExecutiveSummary = summary ?: "Unable to reach OpenAI right now. Check internet connection.",
+                    isGeneratingExecutiveSummary = false
+                )
+            }
+        }
+    }
+
+    fun updateOpenAiApiKey(key: String) {
+        val ctx = appContext ?: return
+        LavizahStorage.saveOpenAiKey(ctx, key)
+        val hasKey = OpenAiService.resolveApiKey(LavizahStorage.loadOpenAiKey(ctx)) != null
+        _uiState.update {
+            it.copy(
+                hasOpenAiKey = hasKey,
+                snackbarMessage = if (key.isBlank()) "Cleared custom OpenAI key" else "OpenAI key saved securely"
+            )
+        }
     }
 
     fun escalateToHumanSupport() {

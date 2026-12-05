@@ -1,8 +1,18 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val openAiApiKey: String = (localProps.getProperty("OPENAI_API_KEY")
+    ?: System.getenv("OPENAI_API_KEY")
+    ?: "").replace("\"", "\\\"")
 
 android {
     namespace = "com.lavizah.shop"
@@ -16,6 +26,7 @@ android {
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "OPENAI_API_KEY", "\"$openAiApiKey\"")
         vectorDrawables {
             useSupportLibrary = true
         }

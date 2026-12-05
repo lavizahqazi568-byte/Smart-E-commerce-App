@@ -236,7 +236,9 @@ fun LavizahApp(viewModel: LavizahViewModel = viewModel()) {
                         onAddNewProduct = viewModel::addNewProduct,
                         onUpdateProduct = viewModel::updateProduct,
                         onDeleteProduct = viewModel::deleteProduct,
-                        onSyncShopify = viewModel::syncShopifyNow
+                        onSyncShopify = viewModel::syncShopifyNow,
+                        onGenerateAiSummary = viewModel::generateAiExecutiveSummary,
+                        onSaveOpenAiKey = viewModel::updateOpenAiApiKey
                     )
                 }
                 null -> {
@@ -266,6 +268,7 @@ fun LavizahApp(viewModel: LavizahViewModel = viewModel()) {
                         )
                         MainTab.ASSISTANT -> AiAssistantScreen(
                             messages = uiState.chatMessages,
+                            isAiThinking = uiState.isAiThinking,
                             onSendMessage = viewModel::sendChatMessage,
                             onEscalateHuman = viewModel::escalateToHumanSupport,
                             onProductClick = { prod -> overlay = AppOverlay.ProductDetail(prod) }

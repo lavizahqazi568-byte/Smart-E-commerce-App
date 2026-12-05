@@ -23,6 +23,7 @@ object LavizahStorage {
     private const val KEY_PRODUCTS = "products_json"
     private const val KEY_ORDERS = "orders_json"
     private const val KEY_WISHLIST = "wishlist_json"
+    private const val KEY_OPENAI_KEY = "openai_api_key"
 
     fun saveProducts(context: Context, products: List<Product>) {
         val arr = JSONArray()
@@ -208,6 +209,19 @@ object LavizahStorage {
     fun loadWishlist(context: Context): Set<String>? {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getStringSet(KEY_WISHLIST, null)
+    }
+
+    fun saveOpenAiKey(context: Context, key: String) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_OPENAI_KEY, key.trim())
+            .apply()
+    }
+
+    fun loadOpenAiKey(context: Context): String? {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_OPENAI_KEY, null)
+            ?.takeIf { it.isNotBlank() }
     }
 
     /**

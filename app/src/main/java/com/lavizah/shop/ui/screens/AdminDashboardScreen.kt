@@ -99,10 +99,13 @@ fun AdminDashboardScreen(
     onAddNewProduct: (String, ProductCategory, Int, Int, Int, String?, String) -> Unit,
     onUpdateProduct: (String, String, ProductCategory, Int, Int, Int, String?, String) -> Unit,
     onDeleteProduct: (String) -> Unit,
-    onSyncShopify: () -> Unit
+    onSyncShopify: () -> Unit,
+    onGenerateAiSummary: () -> Unit,
+    onSaveOpenAiKey: (String) -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showProductDialog by remember { mutableStateOf(false) }
+    var showApiKeyDialog by remember { mutableStateOf(false) }
     var editingProduct by remember { mutableStateOf<Product?>(null) }
     var trackingOrder by remember { mutableStateOf<Order?>(null) }
     var orderStatusFilter by remember { mutableStateOf<OrderStatus?>(null) }
@@ -239,20 +242,59 @@ fun AdminDashboardScreen(
 
                     // AI Profit & Benefit Analysis
                     item {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = LavizahRose)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                    Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = LavizahRose)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Column {
+                                        Text(
+                                            text = "AI Profit & Benefit Analysis",
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = LavizahBlack
+                                        )
+                                        Text(
+                                            text = "Ranked by net profit, margin %, and clothing demand",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = LavizahMutedText
+                                        )
+                                    }
+                                }
+                                TextButton(onClick = { showApiKeyDialog = true }) {
+                                    Text(if (uiState.hasOpenAiKey) "AI Key ✓" else "Set AI Key", color = LavizahPlum)
+                                }
+                            }
+
+                            Button(
+                                onClick = onGenerateAiSummary,
+                                enabled = !uiState.isGeneratingExecutiveSummary,
+                                colors = ButtonDefaults.buttonColors(containerColor = LavizahRose),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "AI Profit & Benefit Analysis",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = LavizahBlack
+                                    if (uiState.isGeneratingExecutiveSummary) "Analyzing with OpenAI..."
+                                    else "Ask OpenAI: Which Products Give More Benefit?"
                                 )
-                                Text(
-                                    text = "Ranked by net profit, margin %, and clothing demand",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = LavizahMutedText
-                                )
+                            }
+
+                            if (!uiState.aiExecutiveSummary.isNullOrBlank()) {
+                                Card(
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = CardDefaults.cardColors(containerColor = LavizahRoseSoft),
+                                    border = BorderStroke(1.dp, LavizahRose.copy(alpha = 0.35f))
+                                ) {
+                                    Column(modifier = Modifier.padding(14.dp)) {
+                                        Text("OpenAI Executive Profit Summary", style = MaterialTheme.typography.titleMedium, color = LavizahRose)
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(uiState.aiExecutiveSummary, style = MaterialTheme.typography.bodyMedium, color = LavizahBlack)
+                                    }
+                                }
                             }
                         }
                     }
@@ -628,6 +670,44 @@ fun AdminDashboardScreen(
             },
             dismissButton = {
                 TextButton(onClick = { trackingOrder = null }) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (showApiKeyDialog) {
+        var keyInput by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showApiKeyDialog = false },
+            title = { Text("OpenAI API Key Settings") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = if (uiState.hasOpenAiKey) "An OpenAI key is active (from build config or local settings). Enter a new key to override it:"
+                        else "Paste your OpenAI API key to enable live GPT-4o-mini responses:",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LavizahMutedText
+                    )
+                    OutlinedTextField(
+                        value = keyInput,
+                        onValueChange = { keyInput = it },
+                        label = { Text("sk-...") },
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onSaveOpenAiKey(keyInput)
+                        showApiKeyDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = LavizahBlack)
+                ) {
+                    Text("Save Key")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showApiKeyDialog = false }) { Text("Cancel") }
             }
         )
     }

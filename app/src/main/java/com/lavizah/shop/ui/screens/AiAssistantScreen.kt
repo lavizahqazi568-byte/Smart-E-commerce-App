@@ -66,6 +66,7 @@ import com.lavizah.shop.ui.theme.LavizahWhite
 @Composable
 fun AiAssistantScreen(
     messages: List<ChatMessage>,
+    isAiThinking: Boolean = false,
     onSendMessage: (String) -> Unit,
     onEscalateHuman: () -> Unit,
     onProductClick: (Product) -> Unit
@@ -146,6 +147,22 @@ fun AiAssistantScreen(
                     onProductClick = onProductClick,
                     onEscalateHuman = onEscalateHuman
                 )
+            }
+            if (isAiThinking) {
+                item {
+                    Surface(
+                        color = LavizahSage,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, LavizahBorder)
+                    ) {
+                        Text(
+                            text = "Lavizah AI Stylist is thinking...",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LavizahPlum,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                        )
+                    }
+                }
             }
         }
 
