@@ -114,6 +114,7 @@ fun ProductArtwork(
                 },
                 error = {
                     ArtworkFallbackIcon(product = product, accent = accent, iconSize = iconSize)
+
                 }
             )
         } else {

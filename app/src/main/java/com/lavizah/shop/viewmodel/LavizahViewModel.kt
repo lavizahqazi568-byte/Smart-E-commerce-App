@@ -49,6 +49,7 @@ data class LavizahUiState(
     val isGeneratingExecutiveSummary: Boolean = false,
     val hasOpenAiKey: Boolean = false,
     val snackbarMessage: String? = null
+
 ) {
     val filteredProducts: List<Product>
         get() {
