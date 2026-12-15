@@ -262,6 +262,7 @@ private fun ChatBubble(
             Spacer(modifier = Modifier.height(8.dp))
             LazyRow(
 
+
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(message.recommendedProducts, key = { "chat-${message.id}-${it.id}" }) { product ->
