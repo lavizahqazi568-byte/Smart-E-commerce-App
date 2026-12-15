@@ -97,4 +97,13 @@ class LavizahViewModelTest {
         assertTrue(insights.isNotEmpty())
         assertTrue(insights.first().totalProfitPkr >= insights.last().totalProfitPkr)
     }
+
+    @Test
+    fun productRecommendations_excludeSourceProductAndRespectLimit() {
+        val catalog = LavizahRepository.getInitialCatalog()
+        val source = catalog.first()
+        val recs = LavizahRepository.getRecommendationsForProduct(source, catalog, limit = 4)
+        assertTrue(recs.size <= 4)
+        assertFalse(recs.any { it.id == source.id })
+    }
 }

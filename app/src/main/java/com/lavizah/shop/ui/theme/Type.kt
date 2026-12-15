@@ -20,6 +20,7 @@ val LavizahTypography = Typography(
         fontSize = 24.sp,
         lineHeight = 30.sp,
         letterSpacing = (-0.2).sp
+
     ),
     headlineSmall = TextStyle(
         fontFamily = FontFamily.Serif,
