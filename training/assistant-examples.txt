@@ -1,0 +1,88 @@
+[HUMAN]
+human support agent
+talk to a real person
+contact a representative
+speak to customer service
+I need a refund
+cancel my order please
+damaged item arrived broken
+complaint about my purchase
+wrong item in my parcel
+get me a supervisor
+[DELIVERY]
+delivery and COD info
+how much is shipping
+when will my parcel arrive
+how long does postage take
+cash on delivery
+do you deliver nationwide
+payment methods accepted
+can I pay by card
+JazzCash or Easypaisa wallet
+free shipping threshold
+[RETURNS]
+return policy
+exchange an unused item
+swap for a different size
+does custom sizing cost extra
+what sizes are available
+can I send it back
+size chart for outfits
+how do exchanges work
+return window and tags
+fit and measurements
+[OUTFITS]
+modest outfits and clothing
+skirt and bow top
+co ord sets
+cropped blazer and trousers
+maxi dress for dinner
+pleated skirts and shirts
+formal clothes
+show me dresses
+satin skirt
+matching coord outfit
+[JEWELLERY]
+jewellery for a party
+gold bracelet
+silver pendant necklace
+pearl stud earrings
+ring for my finger
+anti tarnish jewelry
+matching rings
+bracelets and bangles
+drop earring
+gold necklaces
+[COSMETICS]
+lip gloss and blush
+cosmetics for everyday wear
+makeup for cheeks
+glossy lips
+lipstick or lip tint
+cream blusher
+peptide gloss
+beauty products
+dewy cheek color
+everyday makeup
+[GIFTS]
+gifts under budget
+birthday gift for a friend
+present for my sister
+surprise hamper
+bouquet for her
+anniversary presents
+gift box
+birthday surprise
+curated hampers
+gifting ideas
+[HAIR_ACCESSORIES]
+hair accessories
+claw clip
+ribbon for my ponytail
+scrunchies and headbands
+hair bow
+clips for thick hair
+barrette
+floral hairpins
+satin scrunchie
+headband and ribbons
